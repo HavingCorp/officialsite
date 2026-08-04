@@ -320,7 +320,9 @@ window.addEventListener('DOMContentLoaded', function() {
     'inquiry.html':'assets/hero-contact.jpg'
   };
   function run(){
-    var page=location.pathname.split('/').pop()||'index.html';
+    /* -ko.html 은 같은 페이지의 국문판이므로 접미사를 떼고 조회한다.
+       MAP 과 LIGHT 양쪽에 같은 키가 쓰이므로 이 한 곳만 정규화하면 된다. */
+    var page=(location.pathname.split('/').pop()||'index.html').replace(/-ko\.html$/,'.html');
     var src=MAP[page]; if(!src) return;
     var el=document.querySelector('.thin-page-title__inner'); if(!el) return;
     var LIGHT={'fragrance.html':1,'about.html':1,'team.html':1,'finished.html':1,'esg.html':1,'ingredients.html':1,'inquiry.html':1}; /* black text + white gradient */

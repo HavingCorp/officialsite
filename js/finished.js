@@ -2,7 +2,9 @@
 (function(){
   function ready(fn){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',fn); else fn(); }
   ready(function(){
-    var page = location.pathname.split('/').pop() || 'finished.html';
+    /* -ko.html 은 같은 페이지의 국문판이므로 접미사를 떼고 판별한다.
+       (파일명별 예외를 늘리지 않기 위한 정규화. 정적 HTML 생성 구조 전환 시 제거 예정) */
+    var page = (location.pathname.split('/').pop() || 'finished.html').replace(/-ko\.html$/, '.html');
     if(page !== 'finished.html') return;
 
     var brands=[], formats=[], state={view:'list', brand:null, modal:null, dType:'ALL', dPage:1};
