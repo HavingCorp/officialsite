@@ -233,6 +233,19 @@ window.addEventListener('DOMContentLoaded', function() {
  if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
 })();
 
+// rb-lang-nav-js
+// 언어 전환 이동: URL 이동과 havingLang 쿠키를 함께 처리한다.
+// URL만 바꾸고 쿠키를 두면 도착한 페이지가 이전 언어로 렌더링되므로 반드시 함께 갱신한다.
+// setLang 과 독립적으로 존재 여부를 검사한다.
+(function(){
+ if(window.goLang)return;
+ window.goLang=function(l,url){
+   if(l!=='ko'&&l!=='en')l='en';
+   try{document.cookie='havingLang='+l+';path=/;max-age=31536000';}catch(e){}
+   if(url)location.href=url;
+ };
+})();
+
 // ===== cookie-consent + Google Analytics gate =====
 (function(){
   var GA_ID=(window.HAVING_CONFIG&&window.HAVING_CONFIG.gaMeasurementId)||''; // from config.js

@@ -130,6 +130,13 @@ def rewrite_links(tree, page_map):
     return n
 
 
+KO_BOOTSTRAP = (
+    "/*ko-page*/try{document.cookie='havingLang=ko;path=/;max-age=31536000';"
+    "document.documentElement.setAttribute('lang','ko');"
+    "document.documentElement.setAttribute('data-lang','ko');}catch(e){}"
+)
+
+
 def set_lang_and_bootstrap(tree):
     html_el = tree if tree.tag == 'html' else tree.getroottree().getroot()
     html_el.set('lang', 'ko')
@@ -140,6 +147,32 @@ def set_lang_and_bootstrap(tree):
             # force default to ko when no cookie present on the -ko pages
             s.text = s.text.replace("m?m[1]:'en'", "m?m[1]:'ko'")
             break
+    # G2 fix — head 첫 자식으로 쿠키 강제 스크립트를 넣는다. 이미 있으면 건너뛴다.
+    heads = tree.xpath('//head')
+    if heads:
+        head = heads[0]
+        exists = any(s.text and '/*ko-page*/' in s.text for s in head.xpath('./script'))
+        if not exists:
+            el = etree.Element('script')
+            el.text = KO_BOOTSTRAP
+            head.insert(0, el)
+
+
+def rewrite_lang_buttons(tree, en_file):
+    """G3 fix — 국문 페이지의 언어 버튼 onclick 을 생성한다.
+       EN 버튼은 영문 URL 로 이동하며 쿠키를 함께 바꾸고, KO 버튼은 제자리에 머문다.
+       index 는 파일명이 아니라 루트 경로('/')를 쓴다."""
+    en_target = '/' if en_file == 'index.html' else en_file
+    n = 0
+    for b in tree.xpath('//button[contains(concat(" ", normalize-space(@class), " "), " lang-btn ")]'):
+        lang = b.get('data-lang')
+        if lang == 'en':
+            b.set('onclick', "goLang('en','%s')" % en_target)
+            n += 1
+        elif lang == 'ko':
+            b.set('onclick', "setLang('ko')")
+            n += 1
+    return n
 
 
 def rewrite_seo_block(html_text, en_file, ko_file, seo):
@@ -175,6 +208,8 @@ def rewrite_seo_block(html_text, en_file, ko_file, seo):
                        r'\g<1>ko_KR\g<2>', html_text, count=1)
 
     # hreflang alternates: insert before seo:end
+    # G1 fix — 영문 원본에서 물려받은 alternate 링크를 먼저 제거해야 중복되지 않는다.
+    html_text = re.sub(r'\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">', '', html_text)
     hreflang = (
         '  <link rel="alternate" hreflang="en" href="' + en_url + '">\n'
         '  <link rel="alternate" hreflang="ko" href="' + ko_url + '">\n'
@@ -222,6 +257,7 @@ def main():
         stats = bake_i18n(tree, ko)
         set_lang_and_bootstrap(tree)
         nlinks = rewrite_links(tree, page_map)
+        nbtn = rewrite_lang_buttons(tree, en_file)
 
         out = lxml.html.tostring(tree, encoding="unicode", doctype="<!DOCTYPE html>")
         with open(os.path.join(ROOT, ko_file), "w", encoding="utf-8") as f:
@@ -230,7 +266,7 @@ def main():
         miss = sorted(set(stats["missing"]))
         if miss:
             all_missing[ko_file] = miss
-        print(f"  {ko_file:26s} text {stats['text']:3d} / ph {stats['ph']:2d} / html {stats['html']:2d} / links {nlinks:3d} / missing {len(miss)}")
+        print(f"  {ko_file:26s} text {stats['text']:3d} / ph {stats['ph']:2d} / html {stats['html']:2d} / links {nlinks:3d} / btn {nbtn:2d} / missing {len(miss)}")
 
     # 3) add reciprocal hreflang to the English pages
     print("\n  reciprocal hreflang on EN pages:")
