@@ -2,7 +2,7 @@
 
 <html lang="en">
 <head>
-<script>(function(){try{var m=document.cookie.match(/(?:^|; )havingLang=([^;]+)/);var l=m?m[1]:'en';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('data-lang',l);}catch(e){}document.documentElement.className+=(document.documentElement.className?' ':'')+'i18n-pending';setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},1200);})();</script>
+<script>(function(){try{var l=/-ko\.html$/i.test(location.pathname)?'ko':'en';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('data-lang',l);}catch(e){}document.documentElement.className+=(document.documentElement.className?' ':'')+'i18n-pending';setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},1200);})();</script>
 <style>html.i18n-pending body{visibility:hidden}</style>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -35,7 +35,7 @@
     <ul class="gnb-links">
       <li class="gnb-item" data-menu="business"><a class="gnb-link" href="finished.html" data-i18n="nav.business">Business</a></li>
       <li class="gnb-item" data-menu="company"><a class="gnb-link" href="about.html" data-i18n="nav.company">Company</a></li>
-      <li class="gnb-item"><a class="gnb-link" href="inquiry.html" data-i18n="nav.contact">Contact</a></li><li class="gnb-item gnb-lang"><span class="lang-toggle" role="group" aria-label="Language"><button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button><span class="lang-sep">/</span><button type="button" class="lang-btn" data-lang="ko" onclick="setLang('ko')">KO</button></span></li>
+      <li class="gnb-item"><a class="gnb-link" href="inquiry.html" data-i18n="nav.contact">Contact</a></li><li class="gnb-item gnb-lang"><span class="lang-toggle" role="group" aria-label="Language"><a class="lang-btn is-active" data-lang="en" href="terms.html">EN</a></span></li>
     </ul>
     <button id="hamburger" class="hamburger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
@@ -106,7 +106,7 @@
 <a class="drawer-sub" href="team.html" data-i18n="footer.leadership">Leadership</a>
 <a class="drawer-sub" href="esg.html" data-i18n="footer.sustainability">Sustainability</a>
 <a class="drawer-sub" href="inquiry.html" data-i18n="nav.contact">Contact</a>
-<div class="drawer-lang"><button type="button" class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button><span class="lang-sep">/</span><button type="button" class="lang-btn" data-lang="ko" onclick="setLang('ko')">한국어</button></div>
+<div class="drawer-lang"><a class="lang-btn is-active" data-lang="en" href="terms.html">EN</a></div>
 <div class="drawer-contact">
     <span data-having="address">B-519, 338, Gwanggyojungang-ro, Suji-gu, Yongin-si, Gyeonggi-do, 16942, Republic of Korea</span>
   </div>

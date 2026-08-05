@@ -229,8 +229,15 @@ window.addEventListener('DOMContentLoaded', function() {
    for(i=0;i<bs.length;i++){bs[i].classList.toggle('is-active',bs[i].getAttribute('data-lang')===l);}
    document.dispatchEvent(new CustomEvent('havinglangchange',{detail:{lang:l}}));
  };
- function init(){var l=gc('havingLang')||document.documentElement.getAttribute('lang')||'en';window.setLang(l);}
+ // 표시 언어는 오직 현재 URL 로만 결정한다.
+ // 쿠키·브라우저 언어·이전 방문 기록은 언어 판정에 관여하지 않는다.
+ window.havingPageLang=function(){
+   return /-ko\.html$/i.test(location.pathname) ? 'ko' : 'en';
+ };
+ function init(){ window.setLang(window.havingPageLang()); }
  if(document.readyState!=='loading')init();else document.addEventListener('DOMContentLoaded',init);
+ // 뒤로가기·앞으로가기(bfcache 복원) 후에도 URL 기준 언어를 다시 확정한다.
+ window.addEventListener('pageshow',init);
 })();
 
 // rb-lang-nav-js
@@ -269,6 +276,7 @@ window.addEventListener('DOMContentLoaded', function() {
     // no choice yet -> show banner
     var el=document.createElement('div');
     el.className='cookie-banner';el.id='cookie-banner';el.setAttribute('role','dialog');el.setAttribute('aria-label','Cookie consent');
+    // 국문 법률 페이지가 아직 없으므로 모든 언어에서 영문 개인정보처리방침으로 연결한다.
     el.innerHTML='<div class="cookie-banner__text"><span data-i18n="cookie.text">We use essential cookies to run this site and, with your consent, analytics cookies to improve it.</span> <a href="privacy.html" data-i18n="footer.privacy">Privacy Policy</a></div>'+
       '<div class="cookie-banner__actions"><button type="button" class="cookie-btn cookie-btn--decline" data-i18n="cookie.decline" onclick="havingCookieDecline()">Decline</button><button type="button" class="cookie-btn cookie-btn--accept" data-i18n="cookie.accept" onclick="havingCookieAccept()">Accept</button></div>';
     document.body.appendChild(el);

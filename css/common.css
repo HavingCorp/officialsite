@@ -1294,6 +1294,10 @@ main.page-transition-content{padding-top:72px!important;}
 
 .lang-btn:hover{color:#555;}
 
+/* 언어 버튼을 <a> 링크로 사용할 때 button 과 동일하게 보이도록 맞춘다 */
+a.lang-btn{display:inline-block;text-decoration:none;}
+a.lang-btn:hover{text-decoration:none;}
+
 .lang-btn.is-active{background:#F18B42;color:#fff;}
 
 .lang-btn.is-active:hover{color:#fff;}
