@@ -49,12 +49,12 @@
     function pType(p){ return L(p&&p.type)||'Product'; }
     function brandDesc(b){ return L(b&&b.description)||''; }
     function cardLogoHTML(b){
-      var nm=esc(b&&b.name);
-      if(b&&b.logo){
-        var ll=imgAlts(b.logo);
-        return '<div class="fp-card-logo"><img src="'+esc(ll[0])+'" data-alt="'+esc(ll.slice(1).join('|'))+'" alt="'+nm+'" data-role="cardlogo" onload="cardLogoOk(this)" onerror="bmNextSrc(this)"></div>';
-      }
-      return '';
+      if(!(b&&b.logo)) return '';
+      /* monogram / accent 를 미리 실어 둔다. 로고가 실패해도 카드를 지우지 않고
+         이 값들로 기존 fp-logo fallback 을 그 자리에 세운다. */
+      return '<div class="fp-card-logo"><img src="'+esc(b.logo)+'" alt="'+esc(L(b.name))+'"'
+        +' data-role="cardlogo" data-mono="'+esc(monogram(L(b.name)))+'" data-acc="'+esc(b.accent||'#C75C0F')+'"'
+        +' onload="cardLogoOk(this)" onerror="bmImgFail(this)"></div>';
     }
     function brandCat(b){ return L(b&&b.category)|| (lang()==='ko'?'\uD55C\uAD6D \uBDF0\uD2F0':'Korean Beauty'); }
 
@@ -63,8 +63,9 @@
       if(T) T.textContent=title; if(D) D.textContent=desc; if(K) K.textContent=kicker||'BUSINESS';
     }
     function logoHTML(b,cls){ cls=cls||'';
-      if(b&&b.logo) return '<span class="fp-logo '+cls+'" style="--acc:'+esc(b.accent||'#C75C0F')+'"><img src="'+esc(b.logo)+'" alt="'+esc(b.name)+'" onerror="this.parentNode.textContent='+"'"+esc(monogram(b&&b.name))+"'"+'"></span>';
-      return '<span class="fp-logo '+cls+'" style="--acc:'+esc((b&&b.accent)||'#C75C0F')+'">'+esc(monogram(b&&b.name))+'</span>';
+      /* name 은 {ko,en} 객체라 L() 로 풀어야 한다. 그대로 쓰면 "[object Object]" 가 된다. */
+      if(b&&b.logo) return '<span class="fp-logo '+cls+'" style="--acc:'+esc(b.accent||'#C75C0F')+'"><img src="'+esc(b.logo)+'" alt="'+esc(L(b.name))+'" onerror="this.parentNode.textContent='+"'"+esc(monogram(L(b&&b.name)))+"'"+'"></span>';
+      return '<span class="fp-logo '+cls+'" style="--acc:'+esc((b&&b.accent)||'#C75C0F')+'">'+esc(monogram(L(b&&b.name)))+'</span>';
     }
 
     /* hide legacy markup, build shell */
@@ -228,29 +229,23 @@
     function closeModal(){ modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); state.modal=null;  unlockScroll(); }
 
     /* ===== 브랜드 모달 (히어로 고정 + 본문 스크롤 + 대표 사진) ===== */
-    /* 확장자 자동 탐색: jpg/png/webp/jpeg 순으로 시도 */
-    var IMG_EXTS=['.jpg','.png','.webp','.jpeg'];
-    function imgAlts(path){
-      if(!path) return [];
-      var dot=path.lastIndexOf('.'); if(dot<0) return [path];
-      var base=path.slice(0,dot), cur=path.slice(dot).toLowerCase();
-      var list=[path];
-      IMG_EXTS.forEach(function(e){ if(e!==cur) list.push(base+e); });
-      return list;
-    }
+    /* 이미지 경로는 data/brands.json 에 적힌 그대로만 요청한다.
+       확장자를 바꿔 가며 재시도하던 로직은 브랜드당 최대 4번의 404 를 만들었고,
+       실패한 경로를 데이터에 그대로 남겨 두는 원인이 되어 제거했다.
+       경로가 어긋나면 scripts/check-assets.js 가 빌드 전에 잡는다. */
     function imgTag(path, cls, extra){
-      var list=imgAlts(path); if(!list.length) return '';
-      return '<img src="'+esc(list[0])+'" data-alt="'+esc(list.slice(1).join('|'))+'" '
-        +(cls?'class="'+cls+'" ':'')+(extra||'')+' onerror="bmNextSrc(this)">';
+      if(!path) return '';
+      return '<img src="'+esc(path)+'" '
+        +(cls?'class="'+cls+'" ':'')+(extra||'')+' onerror="bmImgFail(this)">';
     }
-    window.bmNextSrc=function(el){
-      var alts=(el.getAttribute('data-alt')||'').split('|').filter(Boolean);
-      if(alts.length){ el.setAttribute('data-alt', alts.slice(1).join('|')); el.src=alts[0]; return; }
+    /* 요청 1회로 끝낸다. onerror 를 즉시 떼어 같은 이미지를 다시 요청하지 않는다. */
+    window.bmImgFail=function(el){
+      el.onerror=null; el.removeAttribute('onerror');
       var role=el.getAttribute('data-role');
       if(role==='hero'){ el.parentNode.classList.add('is-brand'); el.remove(); }
       else if(role==='thumb'){ var th=el.closest('.bm-th'); if(th) th.remove(); }
       else if(role==='herothumb'){ el.style.display='none'; var t=el.closest('.bm-th'); if(t) t.classList.add('is-fb'); }
-      else if(role==='cardlogo'){ var cd=el.closest('.fp-card'); if(cd) cd.remove(); }
+      else if(role==='cardlogo') cardLogoFail(el);
     };
     /* 배경 스크롤 잠금 - html 이 스크롤 주체라 position:fixed 방식 사용 */
     var _lockY=0, _locked=false;
@@ -269,6 +264,14 @@
       window.scrollTo(0,_lockY);
     }
     window.cardLogoOk=function(el){ var cd=el.closest('.fp-card'); if(cd) cd.classList.remove('is-pending'); };
+    /* 로고 실패 시 카드를 통째로 삭제하던 동작을 대체한다.
+       브랜드명 머리글자 fallback 을 그 자리에 넣고 카드는 그대로 노출한다. */
+    function cardLogoFail(el){
+      var wrap=el.parentNode, cd=el.closest('.fp-card');
+      if(wrap) wrap.innerHTML='<span class="fp-logo" style="--acc:'+esc(el.getAttribute('data-acc')||'#C75C0F')+'">'
+        +esc(el.getAttribute('data-mono')||'?')+'</span>';
+      if(cd) cd.classList.remove('is-pending');
+    }
     var bmOv=document.getElementById('bm-modal'), bmPanel=document.getElementById('bm-panel');
     function bmHeroBrand(b,cap){
       return imgTag(b.hero||'', '', 'alt="" data-role="hero"')

@@ -10,6 +10,13 @@
  *   - exactly one <title>, one meta description, one canonical per page
  *   - canonical / og:url use the production origin and match the page path
  *   - Open Graph and Twitter tags present, no duplicates
+ *   - og:locale matches the page language (ko_KR on -ko pages, else en_US)
+ *   - paired pages carry exactly 3 hreflang links (en / ko / x-default),
+ *     reciprocal, x-default on the English URL, all pointing at real files
+ *   - single-language pages (privacy, terms) carry no hreflang at all and
+ *     never reference a -ko variant that does not exist
+ *   - no internal link points at a file that is missing on disk
+ *   - config pages, sitemap URLs and on-disk site pages are the same set
  *   - referenced og:image files exist on disk
  *   - homepage carries valid Organization JSON-LD
  *   - sitemap.xml is well formed, every <loc> maps to a real file,
@@ -52,6 +59,49 @@ function attr(html, re) {
 function headOf(html) {
   const m = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
   return m ? m[1] : '';
+}
+
+/**
+ * Search-engine ownership verification files (Naver, Google) are markers, not
+ * site pages, so they are excluded from every page count.
+ */
+const VERIFICATION_FILE = /^(naver|google)[0-9a-f]{8,}\.html$/i;
+
+function pageUrl(p) { return ORIGIN + (p.path === '/' ? '/' : p.path); }
+
+/**
+ * English/Korean pairs derived from the config: foo.html <-> foo-ko.html.
+ * A page with no counterpart in the config is single-language.
+ */
+const byFile = new Map(cfg.pages.map(function (p) { return [p.file, p]; }));
+const pairOf = new Map();
+cfg.pages.forEach(function (en) {
+  if (/-ko\.html$/i.test(en.file)) return;
+  const ko = byFile.get(en.file.replace(/\.html$/i, '-ko.html'));
+  if (!ko) return;
+  const pair = { en: en, ko: ko };
+  pairOf.set(en.file, pair);
+  pairOf.set(ko.file, pair);
+});
+
+/** All hreflang alternates in a head, as { lang, href } in document order. */
+function hreflangsOf(head) {
+  const out = [];
+  const re = /<link\b[^>]*\brel=["']alternate["'][^>]*>/gi;
+  let m;
+  while ((m = re.exec(head)) !== null) {
+    const tag = m[0];
+    const lang = attr(tag, /\bhreflang=["']([^"']*)["']/i);
+    if (!lang) continue;
+    out.push({ lang: lang, href: attr(tag, /\bhref=["']([^"']*)["']/i) });
+  }
+  return out;
+}
+
+/** Map an absolute production URL back to a repo-relative file path. */
+function fileForUrl(u) {
+  if (typeof u !== 'string' || u.indexOf(ORIGIN + '/') !== 0) return null;
+  return u.slice(ORIGIN.length + 1) || 'index.html';
 }
 
 /* ---------------------------------------------------------- pages ------ */
@@ -108,6 +158,57 @@ cfg.pages.forEach(function (p) {
     warn(p.file + ': og:image present but not configured');
   }
 
+  /* -- og:locale must follow the page language, not a single site default -- */
+  const nLocale = countMatches(head, /property=["']og:locale["']/gi);
+  check(nLocale === 1, p.file + ': expected 1 og:locale, found ' + nLocale);
+  const wantLocale = p.lang === 'ko' ? 'ko_KR' : 'en_US';
+  const locale = attr(head, /<meta\b[^>]*\bproperty=["']og:locale["'][^>]*\bcontent=["']([^"']*)["']/i);
+  check(locale === wantLocale, p.file + ': og:locale should be ' + wantLocale + ', got ' + locale);
+
+  /* ------------------------------------------------------- hreflang ----- */
+  const alts = hreflangsOf(head);
+  const pair = pairOf.get(p.file);
+
+  if (pair) {
+    const enUrl = pageUrl(pair.en);
+    const koUrl = pageUrl(pair.ko);
+    check(alts.length === 3, p.file + ': expected 3 hreflang links, found ' + alts.length);
+
+    ['en', 'ko', 'x-default'].forEach(function (lang) {
+      const hits = alts.filter(function (a) { return a.lang === lang; });
+      check(hits.length === 1, p.file + ': expected 1 hreflang="' + lang + '", found ' + hits.length);
+    });
+
+    const byLang = {};
+    alts.forEach(function (a) { if (!(a.lang in byLang)) byLang[a.lang] = a.href; });
+
+    // Reciprocal: both sides of the pair advertise the same two URLs.
+    check(byLang.en === enUrl, p.file + ': hreflang="en" should be ' + enUrl + ', got ' + byLang.en);
+    check(byLang.ko === koUrl, p.file + ': hreflang="ko" should be ' + koUrl + ', got ' + byLang.ko);
+    check(byLang['x-default'] === enUrl,
+      p.file + ': hreflang="x-default" should be the English URL ' + enUrl + ', got ' + byLang['x-default']);
+
+    alts.forEach(function (a) {
+      const rel = fileForUrl(a.href);
+      check(rel !== null, p.file + ': hreflang href not on ' + ORIGIN + ' — ' + a.href);
+      if (rel !== null) {
+        check(fs.existsSync(path.join(ROOT, rel)),
+          p.file + ': hreflang="' + a.lang + '" points at a missing file — ' + rel);
+      }
+    });
+  } else {
+    // Single-language page: no counterpart exists, so no hreflang may claim one.
+    check(alts.length === 0,
+      p.file + ': single-language page must have 0 hreflang links, found ' + alts.length);
+    const ghost = p.file.replace(/\.html$/i, '-ko.html');
+    check(html.indexOf(ghost) === -1, p.file + ': references ' + ghost + ', which does not exist');
+  }
+
+  // Duplicate hreflang values anywhere on the page.
+  const seenLangs = alts.map(function (a) { return a.lang; });
+  const dupLangs = seenLangs.filter(function (v, i) { return seenLangs.indexOf(v) !== i; });
+  check(dupLangs.length === 0, p.file + ': duplicate hreflang — ' + dupLangs.join(', '));
+
   if (p.path === '/') {
     const ld = head.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
     check(!!ld, 'index.html: Organization JSON-LD missing');
@@ -129,6 +230,44 @@ cfg.pages.forEach(function (p) {
   }
 });
 
+/* ------------------------------------------- site page inventory ------- */
+/* The config, the sitemap and the files on disk must describe the same site. */
+const diskPages = fs.readdirSync(ROOT)
+  .filter(function (f) { return /\.html$/i.test(f) && !VERIFICATION_FILE.test(f); })
+  .sort();
+const configPages = cfg.pages.map(function (p) { return p.file; }).sort();
+
+check(diskPages.length === configPages.length,
+  'page count mismatch: ' + diskPages.length + ' HTML files on disk vs ' +
+  configPages.length + ' in seo.config.json');
+
+diskPages.forEach(function (f) {
+  check(configPages.indexOf(f) !== -1, 'seo.config.json: ' + f + ' exists on disk but is not configured');
+});
+configPages.forEach(function (f) {
+  check(diskPages.indexOf(f) !== -1, 'seo.config.json: ' + f + ' is configured but missing on disk');
+});
+
+/* ------------------------------------------- internal link targets ----- */
+/* Nothing may link to a file that is not in the repo — this is what would
+   catch a resurrected privacy-ko.html / terms-ko.html reference. */
+const SKIP_HREF = /^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i;
+const badLinks = [];
+diskPages.forEach(function (f) {
+  const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const re = /\b(?:href|src)=["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    const raw = m[1].trim();
+    if (!raw || SKIP_HREF.test(raw)) continue;
+    const clean = raw.split('#')[0].split('?')[0];
+    if (!clean) continue;
+    const rel = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
+    if (!fs.existsSync(path.join(ROOT, rel))) badLinks.push(f + ' → ' + raw);
+  }
+});
+check(badLinks.length === 0, 'internal links with no file on disk:\n     ' + badLinks.join('\n     '));
+
 /* -------------------------------------------------------- sitemap ------ */
 const smPath = path.join(ROOT, 'sitemap.xml');
 if (!fs.existsSync(smPath)) {
@@ -147,6 +286,14 @@ if (!fs.existsSync(smPath)) {
 
   const dupes = locs.filter(function (v, i) { return locs.indexOf(v) !== i; });
   check(dupes.length === 0, 'sitemap.xml: duplicate URLs — ' + dupes.join(', '));
+
+  const sitemapPages = locs.map(fileForUrl).filter(Boolean).sort();
+  check(sitemapPages.length === configPages.length - (cfg.excludeFromSitemap || []).length,
+    'sitemap.xml: has ' + sitemapPages.length + ' URLs, expected ' +
+    (configPages.length - (cfg.excludeFromSitemap || []).length));
+  sitemapPages.forEach(function (f) {
+    check(configPages.indexOf(f) !== -1, 'sitemap.xml: ' + f + ' is listed but not configured');
+  });
 
   locs.forEach(function (u) {
     check(u.indexOf(ORIGIN + '/') === 0, 'sitemap.xml: URL not on production origin — ' + u);

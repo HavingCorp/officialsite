@@ -39,6 +39,8 @@ KO_PAGES = {
     "about.html": "about-ko.html",
     "fragrance.html": "fragrance-ko.html",
     "inquiry.html": "inquiry-ko.html",
+    "team.html": "team-ko.html",
+    "esg.html": "esg-ko.html",
 }
 
 # Korean SEO copy (hand-written for Naver/Google Korean search, not machine translation)
@@ -67,6 +69,20 @@ KO_SEO = {
         "title": "문의하기 · 해빙 주식회사",
         "description": "제품, 원료, OEM/ODM, 향료 관련 문의를 남겨 주세요. 해빙이 알맞은 한국 파트너를 연결해 드립니다.",
     },
+    # 아래 4개는 이번 단계에서 추가. 제목은 lang/ko.json 의 기존 한국어 문구
+    # (footer.leadership / footer.sustainability / footer.privacy / footer.terms) 에
+    # 기존 " · 해빙 주식회사" 패턴을 붙인 것이고, 설명은 ko.json 의 해당 페이지
+    # 히어로 설명을 그대로 사용했다. 새로 창작한 문구는 없다.
+    "team-ko.html": {
+        "title": "리더십 · 해빙 주식회사",
+        "description": "해빙의 대표이사 인사말과 기업 철학, 글로벌 화장품 원료·향료·완제품 사업을 이끄는 리더십과 성장 방향을 소개합니다.",
+    },
+    "esg-ko.html": {
+        "title": "지속가능경영 · 해빙 주식회사",
+        "description": "엄격한 파트너 검증, 투명한 문서화, 그리고 신뢰를 바탕으로 한 책임 있는 글로벌 거래 원칙.",
+    },
+    # privacy / terms 는 공식 한국어 법률 원문이 확보될 때까지 국문 페이지를 만들지 않는다.
+    # 국문 페이지의 관련 링크는 영문 privacy.html / terms.html 로 연결한다.
 }
 
 ORIGIN = "https://having.co.kr"
@@ -130,47 +146,29 @@ def rewrite_links(tree, page_map):
     return n
 
 
-KO_BOOTSTRAP = (
-    "/*ko-page*/try{document.cookie='havingLang=ko;path=/;max-age=31536000';"
-    "document.documentElement.setAttribute('lang','ko');"
-    "document.documentElement.setAttribute('data-lang','ko');}catch(e){}"
-)
-
-
 def set_lang_and_bootstrap(tree):
+    """한국어 페이지의 문서 언어를 고정한다.
+       표시 언어는 URL 로만 결정되므로 쿠키 강제 스크립트는 더 이상 넣지 않는다."""
     html_el = tree if tree.tag == 'html' else tree.getroottree().getroot()
     html_el.set('lang', 'ko')
     html_el.set('data-lang', 'ko')
-    # bootstrap cookie so the switcher shows KO immediately
-    for s in tree.xpath('//head/script'):
-        if s.text and 'havingLang' in s.text:
-            # force default to ko when no cookie present on the -ko pages
-            s.text = s.text.replace("m?m[1]:'en'", "m?m[1]:'ko'")
-            break
-    # G2 fix — head 첫 자식으로 쿠키 강제 스크립트를 넣는다. 이미 있으면 건너뛴다.
-    heads = tree.xpath('//head')
-    if heads:
-        head = heads[0]
-        exists = any(s.text and '/*ko-page*/' in s.text for s in head.xpath('./script'))
-        if not exists:
-            el = etree.Element('script')
-            el.text = KO_BOOTSTRAP
-            head.insert(0, el)
 
 
-def rewrite_lang_buttons(tree, en_file):
-    """G3 fix — 국문 페이지의 언어 버튼 onclick 을 생성한다.
-       EN 버튼은 영문 URL 로 이동하며 쿠키를 함께 바꾸고, KO 버튼은 제자리에 머문다.
-       index 는 파일명이 아니라 루트 경로('/')를 쓴다."""
+def rewrite_lang_buttons(tree, en_file, ko_file):
+    """언어 선택 링크의 href 를 이 페이지 기준으로 확정한다.
+       국문 페이지이므로 KO 쪽이 활성 상태가 된다.
+       index 의 영문 대상은 파일명이 아니라 루트 경로('/')."""
     en_target = '/' if en_file == 'index.html' else en_file
     n = 0
-    for b in tree.xpath('//button[contains(concat(" ", normalize-space(@class), " "), " lang-btn ")]'):
-        lang = b.get('data-lang')
+    for a in tree.xpath('//a[contains(concat(" ", normalize-space(@class), " "), " lang-btn ")]'):
+        lang = a.get('data-lang')
         if lang == 'en':
-            b.set('onclick', "goLang('en','%s')" % en_target)
+            a.set('href', en_target)
+            a.set('class', 'lang-btn')
             n += 1
         elif lang == 'ko':
-            b.set('onclick', "setLang('ko')")
+            a.set('href', ko_file)
+            a.set('class', 'lang-btn is-active')
             n += 1
     return n
 
@@ -257,7 +255,7 @@ def main():
         stats = bake_i18n(tree, ko)
         set_lang_and_bootstrap(tree)
         nlinks = rewrite_links(tree, page_map)
-        nbtn = rewrite_lang_buttons(tree, en_file)
+        nbtn = rewrite_lang_buttons(tree, en_file, ko_file)
 
         out = lxml.html.tostring(tree, encoding="unicode", doctype="<!DOCTYPE html>")
         with open(os.path.join(ROOT, ko_file), "w", encoding="utf-8") as f:

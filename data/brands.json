@@ -73,7 +73,7 @@
      "en": "FREETY LAB PDRN TECA COLLAGEN CREAM"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "mastina",
@@ -84,14 +84,14 @@
    },
    "accent": "#9C6B4A",
    "logo": "assets/brands/mastina-logo.png",
-   "hero": "assets/brands/mastina-hero.jpg",
+   "hero": "assets/brands/mastina-hero.png",
    "photos": [
-    "assets/brands/mastina-01.jpg",
-    "assets/brands/mastina-02.jpg",
-    "assets/brands/mastina-03.jpg",
-    "assets/brands/mastina-04.jpg",
-    "assets/brands/mastina-05.jpg",
-    "assets/brands/mastina-06.jpg"
+    "assets/brands/mastina-01.png",
+    "assets/brands/mastina-02.png",
+    "assets/brands/mastina-03.png",
+    "assets/brands/mastina-04.png",
+    "assets/brands/mastina-05.png",
+    "assets/brands/mastina-06.png"
    ],
    "slogan": {},
    "description": {
@@ -213,7 +213,7 @@
      "en": "HYCL PANTETHINE MOISTURE  PLUMPING CREAM"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "lindsay",
@@ -283,7 +283,7 @@
      "en": "Lindsay Calming Azulene Hydrogel Mask"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "minoxell",
@@ -294,14 +294,14 @@
    },
    "accent": "#3F5C7A",
    "logo": "assets/brands/minoxell-logo.png",
-   "hero": "assets/brands/minoxell-hero.jpg",
+   "hero": "assets/brands/minoxell-hero.png",
    "photos": [
-    "assets/brands/minoxell-01.jpg",
-    "assets/brands/minoxell-02.jpg",
-    "assets/brands/minoxell-03.jpg",
-    "assets/brands/minoxell-04.jpg",
-    "assets/brands/minoxell-05.jpg",
-    "assets/brands/minoxell-06.jpg"
+    "assets/brands/minoxell-01.png",
+    "assets/brands/minoxell-02.png",
+    "assets/brands/minoxell-03.png",
+    "assets/brands/minoxell-04.png",
+    "assets/brands/minoxell-05.png",
+    "assets/brands/minoxell-06.png"
    ],
    "slogan": {
     "ko": "제약 기술로 완성한 두피 솔루션",
@@ -380,14 +380,14 @@
    },
    "accent": "#7A5C8F",
    "logo": "assets/brands/plagentra-logo.png",
-   "hero": "assets/brands/plagentra-hero.jpg",
+   "hero": "assets/brands/plagentra-hero.png",
    "photos": [
-    "assets/brands/plagentra-01.jpg",
-    "assets/brands/plagentra-02.jpg",
-    "assets/brands/plagentra-03.jpg",
-    "assets/brands/plagentra-04.jpg",
-    "assets/brands/plagentra-05.jpg",
-    "assets/brands/plagentra-06.jpg"
+    "assets/brands/plagentra-01.png",
+    "assets/brands/plagentra-02.png",
+    "assets/brands/plagentra-03.png",
+    "assets/brands/plagentra-04.png",
+    "assets/brands/plagentra-05.png",
+    "assets/brands/plagentra-06.png"
    ],
    "slogan": {},
    "description": {
@@ -506,7 +506,7 @@
      "en": "Pladerm Repair Cream"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "curest",
@@ -586,7 +586,7 @@
      "en": "CUREST Deep Moisture Ampoule"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "herbaid",
@@ -659,7 +659,7 @@
      "en": "HERBAID HYDRAMIDE DEEP MOISTURE CREAM"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "wati-for-skin",
@@ -746,7 +746,7 @@
      "en": "Niacinamide Essence Micro Spicule 100"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "w-skin-lab",
@@ -819,7 +819,7 @@
      "en": "A.M (Anti-Melasma) CREAM"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "simplete",
@@ -896,7 +896,7 @@
      "en": "Strawberry Milky Tone-up Sun Ampoule 30ml"
     }
    ],
-   "published": true
+   "published": false
   },
   {
    "id": "ofbase",
@@ -976,7 +976,7 @@
      "en": "OFBASE Rice Exosome Brightening Travle Kit"
     }
    ],
-   "published": true
+   "published": false
   }
  ],
  "show_oem": false

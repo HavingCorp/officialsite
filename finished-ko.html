@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-lang="ko">
 <head>
-<script>/*ko-page*/try{document.cookie='havingLang=ko;path=/;max-age=31536000';document.documentElement.setAttribute('lang','ko');document.documentElement.setAttribute('data-lang','ko');}catch(e){}</script><script>(function(){try{var m=document.cookie.match(/(?:^|; )havingLang=([^;]+)/);var l=m?m[1]:'ko';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('data-lang',l);}catch(e){}document.documentElement.className+=(document.documentElement.className?' ':'')+'i18n-pending';setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},1200);})();</script>
+<script>(function(){try{var l=/-ko\.html$/i.test(location.pathname)?'ko':'en';document.documentElement.setAttribute('lang',l);document.documentElement.setAttribute('data-lang',l);}catch(e){}document.documentElement.className+=(document.documentElement.className?' ':'')+'i18n-pending';setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},1200);})();</script>
 <style>html.i18n-pending body{visibility:hidden}</style>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
@@ -41,7 +41,7 @@
     <ul class="gnb-links">
       <li class="gnb-item" data-menu="business"><a class="gnb-link" href="finished-ko.html" data-i18n="nav.business">사업분야</a></li>
       <li class="gnb-item" data-menu="company"><a class="gnb-link" href="about-ko.html" data-i18n="nav.company">회사소개</a></li>
-      <li class="gnb-item"><a class="gnb-link" href="inquiry-ko.html" data-i18n="nav.contact">문의하기</a></li><li class="gnb-item gnb-lang"><span class="lang-toggle" role="group" aria-label="Language"><button type="button" class="lang-btn" data-lang="en" onclick="goLang('en','finished.html')">EN</button><span class="lang-sep">/</span><button type="button" class="lang-btn" data-lang="ko" onclick="setLang('ko')">KO</button></span></li>
+      <li class="gnb-item"><a class="gnb-link" href="inquiry-ko.html" data-i18n="nav.contact">문의하기</a></li><li class="gnb-item gnb-lang"><span class="lang-toggle" role="group" aria-label="Language"><a class="lang-btn" data-lang="en" href="finished.html">EN</a><span class="lang-sep">/</span><a class="lang-btn is-active" data-lang="ko" href="finished-ko.html">KO</a></span></li>
     </ul>
     <button id="hamburger" class="hamburger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
   </div>
@@ -81,11 +81,11 @@
         <span data-i18n="footer.about">회사소개</span>
         <small data-i18n="mega.about.desc">기업 소개 및 글로벌 파트너십 네트워크</small>
       </a>
-      <a class="mega-row" href="team.html">
+      <a class="mega-row" href="team-ko.html">
         <span data-i18n="footer.leadership">리더십</span>
         <small data-i18n="mega.leadership.desc">대표이사 인사말</small>
       </a>
-      <a class="mega-row" href="esg.html">
+      <a class="mega-row" href="esg-ko.html">
         <span data-i18n="footer.sustainability">지속가능경영</span>
         <small data-i18n="mega.sustainability.desc">투명한 거래 원칙 및 책임 있는 공급망 관리</small>
       </a>
@@ -109,10 +109,10 @@
 <a class="drawer-sub" href="finished-ko.html" data-i18n="drawer.oemodm">OEM / ODM</a>
 <a href="#" data-i18n="nav.company">회사소개</a>
 <a class="drawer-sub" href="about-ko.html" data-i18n="footer.about">회사소개</a>
-<a class="drawer-sub" href="team.html" data-i18n="footer.leadership">리더십</a>
-<a class="drawer-sub" href="esg.html" data-i18n="footer.sustainability">지속가능경영</a>
+<a class="drawer-sub" href="team-ko.html" data-i18n="footer.leadership">리더십</a>
+<a class="drawer-sub" href="esg-ko.html" data-i18n="footer.sustainability">지속가능경영</a>
 <a class="drawer-sub" href="inquiry-ko.html" data-i18n="nav.contact">문의하기</a>
-<div class="drawer-lang"><button type="button" class="lang-btn" data-lang="en" onclick="goLang('en','finished.html')">EN</button><span class="lang-sep">/</span><button type="button" class="lang-btn" data-lang="ko" onclick="setLang('ko')">한국어</button></div>
+<div class="drawer-lang"><a class="lang-btn" data-lang="en" href="finished.html">EN</a><span class="lang-sep">/</span><a class="lang-btn is-active" data-lang="ko" href="finished-ko.html">한국어</a></div>
 <div class="drawer-contact">
     <span data-having="address">B-519, 338, Gwanggyojungang-ro, Suji-gu, Yongin-si, Gyeonggi-do, 16942, Republic of Korea</span>
   </div>
@@ -156,8 +156,8 @@
       <div class="having-footer__col">
         <div class="having-footer__title" data-i18n="footer.col.company">회사소개</div>
         <a href="about-ko.html" data-i18n="footer.about">회사소개</a>
-        <a href="team.html" data-i18n="footer.leadership">리더십</a>
-        <a href="esg.html" data-i18n="footer.sustainability">지속가능경영</a>
+        <a href="team-ko.html" data-i18n="footer.leadership">리더십</a>
+        <a href="esg-ko.html" data-i18n="footer.sustainability">지속가능경영</a>
         <a href="inquiry-ko.html" data-i18n="footer.contact">문의하기</a>
       </div>
       <div class="having-footer__col">

@@ -152,6 +152,24 @@
       "ogImage": "assets/og/og-inquiry.jpg",
       "ogType": "website",
       "lang": "ko"
+    },
+    {
+      "file": "team-ko.html",
+      "path": "/team-ko.html",
+      "title": "리더십 · 해빙 주식회사",
+      "description": "해빙의 대표이사 인사말과 기업 철학, 글로벌 화장품 원료·향료·완제품 사업을 이끄는 리더십과 성장 방향을 소개합니다.",
+      "ogImage": "assets/og/og-team.jpg",
+      "ogType": "website",
+      "lang": "ko"
+    },
+    {
+      "file": "esg-ko.html",
+      "path": "/esg-ko.html",
+      "title": "지속가능경영 · 해빙 주식회사",
+      "description": "엄격한 파트너 검증, 투명한 문서화, 그리고 신뢰를 바탕으로 한 책임 있는 글로벌 거래 원칙.",
+      "ogImage": "assets/og/og-esg.jpg",
+      "ogType": "website",
+      "lang": "ko"
     }
   ]
 }

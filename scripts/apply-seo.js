@@ -2,12 +2,16 @@
 /**
  * apply-seo.js
  *
- * Writes title / description / canonical / Open Graph / Twitter / JSON-LD
- * into every page listed in seo.config.json.
+ * Writes title / description / canonical / hreflang / Open Graph / Twitter /
+ * JSON-LD into every page listed in seo.config.json.
  *
  * Idempotent: every managed tag lives inside a marked block. Running this
  * script twice produces the same file, and any stray duplicate of a managed
  * tag elsewhere in <head> is removed.
+ *
+ * The block is rebuilt from scratch on every run, so everything it owns must
+ * be emitted here — anything merely left in the file by another tool would be
+ * dropped. That includes the hreflang alternates and the per-page og:locale.
  *
  * Node standard library only. No dependencies.
  *
@@ -58,6 +62,42 @@ function stripBlock(head) {
   return head.slice(0, b) + head.slice(e + END.length);
 }
 
+/** og:locale is per page, not per site: Korean pages must not inherit en_US. */
+const LOCALES = { ko: 'ko_KR', en: 'en_US' };
+
+function localeOf(cfg, page) {
+  return LOCALES[page.lang] || cfg.site.locale || 'en_US';
+}
+
+/**
+ * Pair each English page with its Korean counterpart, derived from the
+ * pages array: foo.html <-> foo-ko.html. Pages without a counterpart in the
+ * config (privacy.html, terms.html) stay single-language and get no hreflang,
+ * so we never emit a URL like privacy-ko.html that does not exist.
+ *
+ * Returns a Map keyed by BOTH files of a pair, so either side finds it.
+ */
+function buildPairs(cfg) {
+  const byFile = new Map(cfg.pages.map(function (p) { return [p.file, p]; }));
+  const pairs = new Map();
+  cfg.pages.forEach(function (en) {
+    if (/-ko\.html$/i.test(en.file)) return; // reached from the English side
+    const ko = byFile.get(en.file.replace(/\.html$/i, '-ko.html'));
+    if (!ko) return;
+    if (!fs.existsSync(path.join(ROOT, ko.file))) return;
+    const pair = { en: en, ko: ko };
+    pairs.set(en.file, pair);
+    pairs.set(ko.file, pair);
+  });
+  return pairs;
+}
+
+/** Absolute URL of a configured page ('/' for the homepage, not '/index.html'). */
+function pageUrl(cfg, page) {
+  const origin = cfg.site.origin.replace(/\/+$/, '');
+  return origin + (page.path === '/' ? '/' : page.path);
+}
+
 /**
  * Remove managed tags that live outside our block, so we never end up
  * with two titles or two canonicals.
@@ -69,6 +109,8 @@ function stripManagedTags(head) {
   out = out.replace(/[ \t]*<link\b[^>]*\brel=["']canonical["'][^>]*>\s*/gi, '');
   out = out.replace(/[ \t]*<meta\b[^>]*\bproperty=["']og:[^"']*["'][^>]*>\s*/gi, '');
   out = out.replace(/[ \t]*<meta\b[^>]*\bname=["']twitter:[^"']*["'][^>]*>\s*/gi, '');
+  // Stray hreflang alternates outside the block would duplicate the ones we emit.
+  out = out.replace(/[ \t]*<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=)[^>]*>\s*/gi, '');
   // Only strip Organization JSON-LD; leave any other structured data alone.
   out = out.replace(
     /[ \t]*<script\b[^>]*type=["']application\/ld\+json["'][^>]*>\s*\{[\s\S]*?"@type"\s*:\s*"Organization"[\s\S]*?<\/script>\s*/gi,
@@ -77,7 +119,7 @@ function stripManagedTags(head) {
   return out;
 }
 
-function buildBlock(cfg, page) {
+function buildBlock(cfg, page, pair) {
   const origin = cfg.site.origin.replace(/\/+$/, '');
   const url = origin + (page.path === '/' ? '/' : page.path);
   const img = page.ogImage ? absolute(origin, page.ogImage) : null;
@@ -89,7 +131,7 @@ function buildBlock(cfg, page) {
   L.push('  <link rel="canonical" href="' + esc(url) + '">');
   L.push('  <meta property="og:type" content="' + esc(page.ogType || 'website') + '">');
   L.push('  <meta property="og:site_name" content="' + esc(cfg.site.siteName) + '">');
-  L.push('  <meta property="og:locale" content="' + esc(cfg.site.locale || 'en_US') + '">');
+  L.push('  <meta property="og:locale" content="' + esc(localeOf(cfg, page)) + '">');
   L.push('  <meta property="og:title" content="' + esc(page.title) + '">');
   L.push('  <meta property="og:description" content="' + esc(page.description) + '">');
   L.push('  <meta property="og:url" content="' + esc(url) + '">');
@@ -103,8 +145,9 @@ function buildBlock(cfg, page) {
   L.push('  <meta name="twitter:description" content="' + esc(page.description) + '">');
   if (img) L.push('  <meta name="twitter:image" content="' + esc(img) + '">');
 
-  // Organization JSON-LD on the homepage only.
-  if (page.path === '/' && cfg.organization) {
+  // Organization JSON-LD on the homepage, in both languages.
+  const isHome = pair ? pair.en.path === '/' : page.path === '/';
+  if (isHome && cfg.organization) {
     const o = cfg.organization;
     const node = {
       '@context': 'https://schema.org',
@@ -128,11 +171,21 @@ function buildBlock(cfg, page) {
     L.push('  </script>');
   }
 
+  // hreflang alternates, emitted for both sides of a language pair so the
+  // links stay reciprocal. x-default points at the English page.
+  if (pair) {
+    const enUrl = pageUrl(cfg, pair.en);
+    const koUrl = pageUrl(cfg, pair.ko);
+    L.push('  <link rel="alternate" hreflang="en" href="' + esc(enUrl) + '">');
+    L.push('  <link rel="alternate" hreflang="ko" href="' + esc(koUrl) + '">');
+    L.push('  <link rel="alternate" hreflang="x-default" href="' + esc(enUrl) + '">');
+  }
+
   L.push('  ' + END);
   return L.join('\n');
 }
 
-function processPage(cfg, page) {
+function processPage(cfg, page, pair) {
   const file = path.join(ROOT, page.file);
   if (!fs.existsSync(file)) return { file: page.file, status: 'missing' };
 
@@ -146,7 +199,7 @@ function processPage(cfg, page) {
   let cleaned = stripManagedTags(stripBlock(headInner));
   cleaned = cleaned.replace(/\n{3,}/g, '\n\n').replace(/\s*$/, '\n');
 
-  const block = buildBlock(cfg, page);
+  const block = buildBlock(cfg, page, pair);
   const newInner = cleaned + block + '\n';
 
   const updated =
@@ -187,43 +240,14 @@ function processNoindex(cfg, fileName) {
   return { file: fileName, status: checkOnly ? 'would-change' : 'noindexed' };
 }
 
-/** Tag orphan / superseded pages with noindex so they are not indexed. */
-function processNoindex(cfg, fileName) {
-  const file = path.join(ROOT, fileName);
-  if (!fs.existsSync(file)) return { file: fileName, status: 'missing' };
-  const original = fs.readFileSync(file, 'utf8');
-  const m = original.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
-  if (!m) return { file: fileName, status: 'no-head' };
-
-  const headOpenEnd = original.indexOf(m[0]) + m[0].indexOf(m[1]);
-  const headInner = m[1];
-
-  let cleaned = stripBlock(headInner)
-    .replace(/[ \t]*<meta\b[^>]*\bname=["']robots["'][^>]*>\s*/gi, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/\s*$/, '\n');
-
-  const block =
-    '  ' + BEGIN + '\n' +
-    '  <meta name="robots" content="noindex, follow">\n' +
-    '  ' + END;
-
-  const updated =
-    original.slice(0, headOpenEnd) + cleaned + block + '\n' +
-    original.slice(headOpenEnd + headInner.length);
-
-  if (updated === original) return { file: fileName, status: 'unchanged' };
-  if (!checkOnly) fs.writeFileSync(file, updated, 'utf8');
-  return { file: fileName, status: checkOnly ? 'would-change' : 'noindexed' };
-}
-
 function main() {
   const cfg = readConfig();
+  const pairs = buildPairs(cfg);
   console.log('apply-seo' + (checkOnly ? ' (check only)' : '') + ' — origin ' + cfg.site.origin);
   console.log('-'.repeat(60));
   let changed = 0, missing = 0;
   cfg.pages.forEach(function (p) {
-    const r = processPage(cfg, p);
+    const r = processPage(cfg, p, pairs.get(p.file));
     if (r.status === 'updated' || r.status === 'would-change') changed++;
     if (r.status === 'missing' || r.status === 'no-head') missing++;
     console.log('  ' + r.status.padEnd(13) + r.file);
