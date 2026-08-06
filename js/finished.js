@@ -228,7 +228,7 @@
     function openModal(){ modal.classList.add('is-open'); modal.setAttribute('aria-hidden','false'); lockScroll(); renderModal(); }
     function closeModal(){ modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); state.modal=null;  unlockScroll(); }
 
-    /* ===== 브랜드 모달 (히어로 고정 + 본문 스크롤 + 대표 사진) ===== */
+    /* ===== 브랜드 모달 (대표 이미지 · 썸네일 · 본문이 한 스크롤 안에서 함께 이동) ===== */
     /* 이미지 경로는 data/brands.json 에 적힌 그대로만 요청한다.
        확장자를 바꿔 가며 재시도하던 로직은 브랜드당 최대 4번의 404 를 만들었고,
        실패한 경로를 데이터에 그대로 남겨 두는 원인이 되어 제거했다.
@@ -273,6 +273,43 @@
       if(cd) cd.classList.remove('is-pending');
     }
     var bmOv=document.getElementById('bm-modal'), bmPanel=document.getElementById('bm-panel');
+    var bmScrollEl=null, bmBarEl=null, bmBarHold=false;
+    function bmHideBar(){
+      if(!bmBarEl) return;
+      bmBarEl.classList.remove('is-on');
+      bmBarEl.setAttribute('aria-hidden','true');
+    }
+    /* 상태바 기준은 스크롤 컨테이너의 현재 보이는 높이(clientHeight)의 10% 다.
+       콘텐츠 전체 길이(scrollHeight)를 쓰면 브랜드마다 표시 시점이 달라지므로 쓰지 않는다.
+       데스크톱·모바일 모두 같은 식이고, resize 시 clientHeight 로 다시 판단한다.
+       clientHeight 가 0 이면(모달이 아직 화면에 없을 때) 기준이 0 이 되어
+       scrollTop 0 도 조건을 만족해 버리므로, 기준이 0 보다 클 때만 판정한다. */
+    function bmSyncBar(){
+      if(!bmScrollEl||!bmBarEl) return;
+      /* 썸네일 클릭 후 최상단으로 되돌아가는 동안에는 다시 켜지 않는다. */
+      if(bmBarHold){
+        if(bmScrollEl.scrollTop<=1) bmBarHold=false;
+        bmHideBar();
+        return;
+      }
+      var th=bmScrollEl.clientHeight*0.10;
+      var on=th>0&&bmScrollEl.scrollTop>=th;
+      bmBarEl.classList.toggle('is-on',on);
+      bmBarEl.setAttribute('aria-hidden',on?'false':'true');
+    }
+    function bmStartWatch(){
+      if(!bmScrollEl) return;
+      bmScrollEl.addEventListener('scroll',bmSyncBar);
+      window.addEventListener('resize',bmSyncBar);
+    }
+    function bmStopWatch(){
+      if(bmScrollEl) bmScrollEl.removeEventListener('scroll',bmSyncBar);
+      window.removeEventListener('resize',bmSyncBar);
+    }
+    function bmScrollTop(){
+      if(!bmScrollEl) return;
+      try{ bmScrollEl.scrollTo({top:0,behavior:'smooth'}); }catch(e){ bmScrollEl.scrollTop=0; }
+    }
     function bmHeroBrand(b,cap){
       return imgTag(b.hero||'', '', 'alt="" data-role="hero"')
         +'<div class="bm-scrim"></div>'+(cap?'<div class="bm-cap">'+esc(cap)+'</div>':'');
@@ -284,51 +321,73 @@
       else { hero.className='bm-hero'; hero.innerHTML=imgTag(src,'','alt="" data-role="skuhero"'); }
       var ths=bmPanel.querySelectorAll('.bm-th');
       for(var i=0;i<ths.length;i++) ths[i].classList.toggle('is-on', ths[i]===el);
+      /* 스크롤이 끝나기를 기다리지 않고 상태바를 먼저 숨긴 뒤 최상단으로 되돌린다. */
+      bmBarHold=true; bmHideBar();
+      bmScrollTop();
     };
     window.bmShowThumbs=function(){ var t=document.getElementById('bm-thumbs'); if(t) t.classList.add('is-ready'); };
     function openBrandModal(b){
       if(!b) return; state.brand=b;
       var ko=(lang()==='ko');
       var slogan=L(b.slogan)||'';
-      var lead='';
-      [L(b.description),L(b.philosophy),L(b.origin)].forEach(function(x){ if(x) lead+='<p>'+esc(x)+'</p>'; });
-      var sec='';
-      var tech=(b.technology||[]);
-      if(tech.length){
-        sec+='<div class="bm-sec"><h4>'+(ko?'기술 · 특허':'Technology')+'</h4>'+tech.map(function(t){
-          var nm=ko?(t.name||''):(t.name_en||t.name||''), ds=ko?(t.desc||''):(t.desc_en||'');
-          return nm?('<div class="bm-tech"><b>'+esc(nm)+'</b>'+(ds?'<span>'+esc(ds)+'</span>':'')+'</div>'):'';
-        }).join('')+'</div>';
-      }
-      var clin=(b.clinical||[]).filter(function(c){ return ko ? c.item : (c.item_en||c.result_en); });
-      if(clin.length){
-        sec+='<div class="bm-sec"><h4>'+(ko?'임상 근거':'Clinical Evidence')+'</h4>'+clin.map(function(c){
-          return '<div class="bm-stat"><span>'+esc(ko?c.item:(c.item_en||''))+'</span><b>'+esc(ko?c.result:(c.result_en||''))+'</b></div>';
-        }).join('')+'</div>';
-      }
+      var name=L(b.name), maker=L(b.manufacturer);
+      /* 같은 문장이 두 필드에 들어 있는 경우가 있어 중복은 한 번만 출력한다. */
+      var lead='', seen={};
+      [L(b.description),L(b.philosophy),L(b.origin)].forEach(function(x){
+        x=String(x||'').trim();
+        if(!x||seen[x]) return;
+        seen[x]=1; lead+='<p>'+esc(x)+'</p>';
+      });
+      /* technology / clinical 은 이번 모달 구성에서 렌더링하지 않는다.
+         데이터는 data/brands.json 에 그대로 남아 있다. */
       var lu=(b.lineup&&(ko?b.lineup.ko:b.lineup.en))||'';
-      var names=b.sku_names||[], photos=b.photos||[];
+      var photos=b.photos||[];
+      /* 썸네일은 대표 이미지 바로 아래 한 곳에만 둔다. 본문 하단에 중복 렌더링하지 않는다. */
       var thumbs='<button type="button" class="bm-th is-on" data-type="brand" data-src="'+esc(b.hero||'')+'" data-cap="'+esc(slogan)+'" onclick="bmPick(this)">'
         +imgTag(b.hero||'', '', 'alt="" data-role="herothumb"')+'</button>';
-      photos.forEach(function(src,i){
+      photos.forEach(function(src){
         thumbs+='<button type="button" class="bm-th" data-type="sku" data-src="'+esc(src)+'" data-cap="" onclick="bmPick(this)">'
           +imgTag(src, '', 'alt="" data-role="thumb" onload="bmShowThumbs()"')+'</button>';
       });
-      if(lu||photos.length){
-        sec+='<div class="bm-sec"><h4>'+(ko?'제품 라인업':'Product Lineup')+'</h4>'
-          +(lu?'<p class="bm-lineup">'+esc(lu)+'</p>':'')
-          +'<div class="bm-thumbs" id="bm-thumbs">'+thumbs+'</div></div>';
-      }
+      bmStopWatch();
       bmPanel.style.setProperty('--acc', b.accent||'#C75C0F');
-      bmPanel.innerHTML='<button type="button" class="bm-x" data-bmclose="1">\u00d7</button>'
-        +'<div class="bm-hero" id="bm-hero">'+bmHeroBrand(b,slogan)+'</div>'
-        +'<div class="bm-scroll"><h3 class="bm-name">'+esc(L(b.name))+'</h3>'
-        +(L(b.manufacturer)?'<div class="bm-meta"><span>'+esc(L(b.manufacturer))+'</span></div>':'')
-        +'<div class="bm-lead">'+lead+'</div>'+sec
-        +'<a class="bm-cta" href="inquiry.html?brand='+encodeURIComponent(L(b.name)||b.id)+'">'+esc(t('inquire'))+'</a></div>';
+      bmPanel.innerHTML='<div class="bm-bar" id="bm-bar" aria-hidden="true">'
+          +'<span class="bm-bar-name">'+esc(name)+'</span>'
+          +'<button type="button" class="bm-x" data-bmclose="1" aria-label="Close">\u00d7</button></div>'
+        +'<div class="bm-scroll" id="bm-scroll">'
+          +'<div class="bm-herowrap"><div class="bm-hero" id="bm-hero">'+bmHeroBrand(b,slogan)+'</div>'
+          +'<button type="button" class="bm-x" data-bmclose="1" aria-label="Close">\u00d7</button></div>'
+          +'<div class="bm-thumbs" id="bm-thumbs">'+thumbs+'</div>'
+          +'<div class="bm-body">'
+            +'<h3 class="bm-name">'+esc(name)+(maker?'<span class="bm-maker">'+esc(maker)+'</span>':'')+'</h3>'
+            +'<div class="bm-lead">'+lead+'</div>'
+            +(lu?'<div class="bm-sec"><h4>'+(ko?'\uc81c\ud488 \ub77c\uc778\uc5c5':'Product Lineup')+'</h4><p class="bm-lineup">'+esc(lu)+'</p></div>':'')
+            +'<a class="bm-cta" href="inquiry.html?brand='+encodeURIComponent(name||b.id)+'">'+esc(t('inquire'))+'</a>'
+          +'</div>'
+        +'</div>';
+      bmScrollEl=document.getElementById('bm-scroll');
+      bmBarEl=document.getElementById('bm-bar');
+      /* 1) 상태바를 숨김으로 확정 → 2) 스크롤 초기화 → 3) 리스너 등록 →
+         4) 모달 표시 → 5) 다음 프레임에서(=크기가 잡힌 뒤) 다시 0 보정 후 판정. */
+      bmBarHold=false;
+      bmHideBar();
+      bmScrollEl.scrollTop=0;
+      bmStartWatch();
       bmOv.classList.add('is-open'); lockScroll();
+      requestAnimationFrame(function(){
+        if(!bmScrollEl) return;
+        bmScrollEl.scrollTop=0;
+        bmSyncBar();
+      });
     }
-    function closeBrandModal(){ bmOv.classList.remove('is-open'); unlockScroll(); }
+    function closeBrandModal(){
+      bmStopWatch();
+      bmHideBar();
+      if(bmScrollEl) bmScrollEl.scrollTop=0;
+      bmBarHold=false;
+      bmOv.classList.remove('is-open');
+      unlockScroll();
+    }
     bmOv.addEventListener('click',function(e){ if(e.target===bmOv||(e.target.dataset&&e.target.dataset.bmclose)) closeBrandModal(); });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&bmOv.classList.contains('is-open')) closeBrandModal(); });
     cardGrid.addEventListener('click',function(e){ var c=e.target.closest('.fp-card'); if(!c) return; c.dataset.card==='oem'?showOem():openBrandModal(brands[+c.dataset.index]); });
