@@ -43,7 +43,8 @@
       "title": "Cosmetic Ingredients · Having Corp.",
       "description": "Functional cosmetic ingredients, biotech actives, and formulation-ready materials. Browse by function, form, and certification.",
       "ogImage": "assets/og/og-ingredients.jpg",
-      "ogType": "website"
+      "ogType": "website",
+      "lastmod": "2026-08-06"
     },
     {
       "file": "fragrance.html",
@@ -59,7 +60,8 @@
       "title": "Finished Products · Having Corp.",
       "description": "Korean beauty brands and finished cosmetic products available for overseas distribution, with OEM / ODM support for buyers developing their own lines.",
       "ogImage": "assets/og/og-finished.jpg",
-      "ogType": "website"
+      "ogType": "website",
+      "lastmod": "2026-08-06"
     },
     {
       "file": "team.html",
@@ -115,7 +117,8 @@
       "description": "기능성 화장품 원료와 바이오 액티브, 포뮬레이션용 소재를 글로벌 뷰티 개발에 연결합니다. 기능·제형·인증별로 원료를 확인하세요.",
       "ogImage": "assets/og/og-ingredients.jpg",
       "ogType": "website",
-      "lang": "ko"
+      "lang": "ko",
+      "lastmod": "2026-08-06"
     },
     {
       "file": "finished-ko.html",
@@ -124,7 +127,8 @@
       "description": "해외 유통이 가능한 한국 뷰티 브랜드와 완제품을 소개하고, 자체 라인을 준비하는 바이어를 위한 OEM/ODM을 지원합니다.",
       "ogImage": "assets/og/og-finished.jpg",
       "ogType": "website",
-      "lang": "ko"
+      "lang": "ko",
+      "lastmod": "2026-08-06"
     },
     {
       "file": "about-ko.html",
