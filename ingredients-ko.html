@@ -146,6 +146,14 @@ html[lang="ko"] #ing-ko-page{display:block;}
 .thin-page-title__kicker{justify-content:center !important;}
 .thin-page-title__title,.thin-page-title__desc{margin-left:auto !important;margin-right:auto !important;}
 .ing-type{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;color:#C75C0F;background:none;padding:0;border-radius:0;margin-bottom:5px;}
+/* 국문 목록 첫 번째 열: 1행 "카테고리 · 공급사" / 2행 품목명.
+   카테고리와 공급사는 굵기만 다르고 서체·크기·행간·색은 같다. */
+.ing-kometa{line-height:1.25;margin-bottom:5px;}
+.ing-kocategory,.ing-kosep,.ing-kosupplier{font-family:inherit;font-size:11px;line-height:1.25;color:#C75C0F;}
+.ing-kocategory{font-weight:700;}
+.ing-kosupplier{font-weight:500;}
+.ing-kosep{font-weight:400;opacity:.45;}
+.ing-koname{font-size:15px;font-weight:500;color:#111;line-height:1.35;}
 .ing-toolbar{display:flex;gap:8px;flex-wrap:nowrap;align-items:center;margin-bottom:14px;overflow-x:auto;}
 .ing-toolbar .ing-fsel{padding:11px 32px 11px 14px;font-size:12px;}
 .ing-toolbar .ing-chk{padding:9px 11px;font-size:12px;white-space:nowrap;}
@@ -193,7 +201,7 @@ html[lang="ko"] #ing-ko-page{display:block;}
 </div>
 <div class="cat-row"><button class="cat-chip" data-cat="세라마이드" onclick="KOpickCat(this)">세라마이드 <b data-cat-count="세라마이드"></b></button><button class="cat-chip" data-cat="펩타이드" onclick="KOpickCat(this)">펩타이드 <b data-cat-count="펩타이드"></b></button><button class="cat-chip" data-cat="스킨 액티브" onclick="KOpickCat(this)">스킨 액티브 <b data-cat-count="스킨 액티브"></b></button><button class="cat-chip" data-cat="헤어·두피 액티브" onclick="KOpickCat(this)">헤어·두피 액티브 <b data-cat-count="헤어·두피 액티브"></b></button><button class="cat-chip" data-cat="자외선차단" onclick="KOpickCat(this)">자외선차단 <b data-cat-count="자외선차단"></b></button><button class="cat-chip" data-cat="제형 원료" onclick="KOpickCat(this)">제형 원료 <b data-cat-count="제형 원료"></b></button><button class="cat-chip" data-cat="방부제" onclick="KOpickCat(this)">방부제 <b data-cat-count="방부제"></b></button><button class="cat-chip" data-cat="기타" onclick="KOpickCat(this)">기타 <b data-cat-count="기타"></b></button></div>
 <div class="ing-scroll"><table style="width:100%;border-collapse:collapse;min-width:520px;">
-<thead class="ing-thead"><tr><th>품목명(공급사)</th><th>핵심 INCI</th><th>기능</th></tr></thead>
+<thead class="ing-thead"><tr><th>품목명</th><th>핵심 INCI</th><th>기능</th></tr></thead>
 <tbody id="ko-tbody"></tbody></table></div>
 <div id="ko-empty" style="display:none;text-align:center;padding:72px 20px;color:#bbb;font-size:15px;font-weight:300;">해당하는 원료가 없습니다.</div>
 <div id="ko-pager" style="display:flex;justify-content:center;align-items:center;gap:6px;margin:24px 0 40px;flex-wrap:wrap;"></div>
@@ -304,8 +312,20 @@ window.ENopen=function(i){
 /* 국문 원료 데이터의 유일한 원본은 data/ingredients-ko.json 이다.
    같은 배열을 HTML 에 인라인으로 복제하지 않는다. */
 var KO=[], KOpage=1, KOper=20, KOcat='';
-/* 표시명은 "제품명 (공급사명)". 공급사가 비면 빈 괄호를 만들지 않고 제품명만 쓴다. */
+/* 상세 모달 제목은 "제품명 (공급사명)". 공급사가 비면 빈 괄호를 만들지 않고 제품명만 쓴다. */
 function KOlabel(d){var s=String(d.supplier||'').trim();return s?d.name+' ('+s+')':d.name;}
+/* 목록 첫 번째 열 상단 보조정보는 "카테고리 · 공급사".
+   한쪽이 비면 가운데점 없이 남은 값만 쓰고, 둘 다 비면 보조정보 div 자체를 만들지 않는다.
+   역할별로 span 을 나눠 두어 카테고리 / 구분점 / 공급사를 각각 스타일링한다. */
+function KOmeta(d){
+  var c=String(d.category==null?'':d.category).trim();
+  var s=String(d.supplier==null?'':d.supplier).trim();
+  var h='';
+  if(c)h+='<span class="ing-kocategory">'+esc(c)+'</span>';
+  if(c&&s)h+=' <span class="ing-kosep">·</span> ';
+  if(s)h+='<span class="ing-kosupplier">'+esc(s)+'</span>';
+  return h?'<div class="ing-kometa">'+h+'</div>':'';
+}
 /* 하이픈과 공백을 같은 것으로 본다: "Alpha Arbutin" 으로도 "Alpha-Arbutin" 이 검색된다. */
 function KOnorm(s){return String(s==null?'':s).toLowerCase().replace(/[\s\-]+/g,' ').trim();}
 function KOcatCounts(){
@@ -363,7 +383,7 @@ function KOdraw(){
     var tags=d.fc.slice(0,2).map(function(t){return '<span class="ing-tag">'+esc(t)+'</span>';}).join('');
     if(d.fc.length>2)tags+='<span style="font-size:10px;color:#bbb;margin-left:2px;">+'+(d.fc.length-2)+'</span>';
     return '<tr class="ingredient-row" onclick="KOopen('+i+')" tabindex="0" style="border-bottom:0.5px solid #f0f0f0;cursor:pointer;">'
-      +'<td style="'+TDH+'max-width:240px;"><span class="ing-type">'+esc(d.category)+'</span><div style="font-size:15px;font-weight:500;color:#111;line-height:1.3;">'+esc(KOlabel(d))+'</div></td>'
+      +'<td style="'+TDH+'max-width:240px;">'+KOmeta(d)+'<div class="ing-koname">'+esc(d.name)+'</div></td>'
       +'<td style="'+TDH+'font-size:15px;font-weight:300;color:#555;">'+esc(d.inci)+'</td>'
       +'<td style="'+TDH+'">'+tags+'</td></tr>';
   }).join('');
